@@ -14,3 +14,10 @@ routes = [
 [[kv_namespaces]]
 binding = "LEADERBOARD"
 id = "a97b5491c13148a4af2a0b473614837b"
+
+# Per-IP limit on POST /score (~1 per 30 s). Native binding: costs no KV writes.
+# period must be 10 or 60; counters are per Cloudflare location, which is fine here.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 2, period = 60 }

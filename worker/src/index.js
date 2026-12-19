@@ -48,8 +48,8 @@ const SECONDS_PER_PRESTIGE = 300;
 // The game credits at most 24 h of offline progress, so never allow more.
 const MAX_ELAPSED_SECONDS = 86400;
 
-const RATE_LIMIT_MS = 30_000;            // 1 accepted write per IP per 30 s
-const RATE_LIMIT_TTL_S = 60;             // KV minimum expirationTtl
+// Per-IP rate limit lives in the RATE_LIMITER binding (wrangler.toml), not in KV:
+// KV free tier is only 1000 writes/day, a KV-based limiter burned a third of them.
 
 export default {
   async fetch(request, env) {
@@ -141,11 +141,8 @@ async function handleScore(request, env, cors) {
   // Rate limit per IP (a reset is exempt so a score posted seconds earlier cannot block it)
   const now = Date.now();
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const rlKey = 'rl:' + ip;
-  const lastWrite = Number(await env.LEADERBOARD.get(rlKey)) || 0;
-  if (!isReset && now - lastWrite < RATE_LIMIT_MS) {
-    const retryAfter = Math.ceil((RATE_LIMIT_MS - (now - lastWrite)) / 1000);
-    return json({ error: 'rate limited' }, 429, { ...cors, 'Retry-After': String(retryAfter) });
+  if (!isReset && !(await env.RATE_LIMITER.limit({ key: ip })).success) {
+    return json({ error: 'rate limited' }, 429, { ...cors, 'Retry-After': '30' });
   }
 
   const key = 'score:' + entry.name.toLowerCase();
@@ -183,7 +180,6 @@ async function handleScore(request, env, cors) {
   if (entry.iqPerSec !== undefined) saved.iqPerSec = entry.iqPerSec;
 
   await env.LEADERBOARD.put(key, JSON.stringify(saved));
-  await env.LEADERBOARD.put(rlKey, String(now), { expirationTtl: RATE_LIMIT_TTL_S });
   await updateTop(env, saved);
 
   return json({ ok: true, iq: saved.iq, iqPerSec: saved.iqPerSec ?? null, prestige: saved.prestige }, 200, cors);
@@ -224,7 +220,10 @@ async function updateTop(env, entry) {
   const next = top.filter(e => e.name.toLowerCase() !== lowered);
   next.push(entry);
   next.sort((a, b) => b.iq - a.iq);
-  await env.LEADERBOARD.put('lb:top', JSON.stringify(next.slice(0, TOP_SIZE)));
+  const trimmed = next.slice(0, TOP_SIZE);
+  // Player neither was nor is in the top: nothing changed, save a KV write
+  if (trimmed.length === top.length && !trimmed.includes(entry) && trimmed.every((e, i) => e === top[i])) return;
+  await env.LEADERBOARD.put('lb:top', JSON.stringify(trimmed));
 }
 
 /** Drop one player from the cached top list */

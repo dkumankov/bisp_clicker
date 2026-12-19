@@ -3,7 +3,7 @@ import { SaveManager, MIN_OFFLINE_SECONDS } from './save-manager.js?v=978fd4cb';
 import { SoundManager } from './sound-manager.js?v=2abe035d';
 import { ComboFx } from './combo-fx.js?v=3872703e';
 import { AutoClickers } from './autoclickers.js?v=4287a611';
-import { fetchLeaderboard, postScore, validateName, cleanName, timeAgo, SUBMIT_INTERVAL_MS } from './leaderboard.js?v=2fa056b9';
+import { fetchLeaderboard, postScore, validateName, cleanName, timeAgo, SUBMIT_INTERVAL_MS } from './leaderboard.js?v=e6173370';
 import { STUDENTS, TEACHERS, FACILITIES, UPGRADES, COMBO_CONFIG, AUTOCLICKER_CONFIG, GOLDEN_CONFIG, CAMPUS_STAGES, MILESTONES } from './data.js?v=0cf4557e';
 
 // Initialize game engine, save manager, and sound manager

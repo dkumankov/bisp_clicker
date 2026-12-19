@@ -1,7 +1,8 @@
 import { LEADERBOARD_API } from './data.js?v=0cf4557e';
 
 export const NAME_MAX = 24;
-export const SUBMIT_INTERVAL_MS = 31000;  // Worker allows 1 write per IP per 30 s
+// Each accepted score costs 1-2 KV writes (free tier: 1000/day); hiding or closing the tab also submits
+export const SUBMIT_INTERVAL_MS = 300000;
 const MAX_IQ = 1e15;                      // Must match the worker's ceiling
 const NAME_RE = /^[\p{L}\p{N} ]+$/u;      // Letters, digits, spaces: no emoji
 

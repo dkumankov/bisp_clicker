@@ -12,7 +12,7 @@ Both are served under `https://game.dimario.pro/api/*` (the `/api` prefix is str
 ## Anti-cheat (deliberately primitive)
 
 - Name 1-24 chars (letters, digits, spaces); `iq` and `prestige` must be integers in range.
-- One accepted write per IP per 30 s (`rl:<ip>` in KV).
+- At most 2 accepted writes per IP per minute (`RATE_LIMITER` binding in `wrangler.toml`, no KV writes).
 - IQ gain since the previous write is capped at `elapsed * MAX_IQ_PER_SEC + IQ_GAIN_SLACK`.
   Elapsed time is measured by the server from the stored `lastSeen`, so a client-supplied
   `elapsedSeconds` is not needed. Tune `MAX_IQ_PER_SEC` at the top of `src/index.js`.
@@ -33,6 +33,7 @@ For local dev: `wrangler dev`, then point `LEADERBOARD_API` in `data.js` at `htt
 
 ## Notes
 
-- KV free tier allows 1000 writes/day; each accepted score costs 3 writes (score, rate limit, top list).
-  Use the Workers Paid plan if the game gets popular.
+- KV free tier allows 1000 writes/day; each accepted score costs 1-2 writes (score, plus the top list
+  when the player is in it). The game submits every 5 min and when the tab is hidden, so roughly
+  24 writes per player-hour. Use the Workers Paid plan if the game gets popular.
 - KV is eventually consistent (up to ~60 s), so a fresh score may take a moment to show.
